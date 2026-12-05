@@ -8,13 +8,13 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand">인물 사진 모핑 <span class="ver">v5</span>
+  <div class="brand">인물 사진 모핑 <span class="ver">v11</span>
     <a class="author" href="mailto:darlypapa@kakao.com" data-email="darlypapa@kakao.com" aria-label="저작자 darlypapa, 메일 darlypapa@kakao.com">by darlypapa</a>
   </div>
   <div class="top-actions">
     <label class="btn">
       사진 불러오기
-      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <input type="file" id="fileInput" accept="image/*,video/mp4,video/*" multiple hidden>
     </label>
     <button class="btn primary" id="exportBtn">영상 저장</button>
   </div>
@@ -30,7 +30,7 @@
       </span>
     </div>
     <ol id="photoList" class="photo-list"></ol>
-    <div id="dropHint" class="drop-hint">사진 파일을 여기로 끌어다 놓거나<br>위의 "사진 불러오기"를 누르세요.<br><br>파일 이름 순서로 정렬돼요.</div>
+    <div id="dropHint" class="drop-hint">사진 파일을 여기로 끌어다 놓거나<br>위의 "사진 불러오기"를 누르세요.<br>이 앱이 만든 MP4 영상을 넣으면<br>맨 앞에 두고 이어서 만들 수 있어요.<br><br>한 번에 넣은 사진은 이름 순서로,<br>나중에 넣은 사진은 뒤에 붙어요.<br>전체를 이름순으로 맞추려면<br>"이름순 정렬"을 누르세요.</div>
   </aside>
 
   <section class="center">
@@ -46,6 +46,7 @@
       <div class="stage"><canvas id="editCanvas"></canvas></div>
       <div class="hint" id="editHint"></div>
       <div class="edit-actions">
+        <button class="btn" id="rotateBtn" title="사진을 시계 방향으로 90도 돌립니다">↻ 90° 회전</button>
         <button class="btn" id="resetPtsBtn">점 다시 찍기</button>
         <button class="btn" id="fullCropBtn">자르기 전체 보기</button>
         <button class="btn" id="faceFitBtn">이 사진 자동 맞춤으로 되돌리기</button>
@@ -82,8 +83,8 @@
     <label class="field">전환 시간 <b id="transVal">1.0초</b>
       <input type="range" id="trans" min="0.2" max="4" step="0.1" value="1">
     </label>
-    <label class="field">얼굴 크기 <b id="faceVal">22%</b>
-      <input type="range" id="faceScale" min="10" max="40" step="1" value="22">
+    <label class="field">얼굴 크기 <b id="faceVal">14%</b>
+      <input type="range" id="faceScale" min="10" max="40" step="1" value="14">
     </label>
     <button class="btn wide" id="fitAllBtn">얼굴 사진 모두 자동 맞춤</button>
     <label class="field">해상도

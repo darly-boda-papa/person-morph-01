@@ -103,3 +103,8 @@ body {
 .chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #eeede8; color: var(--muted); }
 .chip.auto { background: var(--ok-bg); color: var(--ok); }
 .chip.manual { background: var(--warn-bg); color: var(--warn); }
+
+.photo-list li[draggable="true"] { cursor: grab; }
+.photo-list li.dragging { opacity: .4; }
+.photo-list li.drop-before { box-shadow: 0 -3px 0 0 var(--accent); }
+.photo-list li.drop-after { box-shadow: 0 3px 0 0 var(--accent); }

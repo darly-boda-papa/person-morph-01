@@ -53,7 +53,7 @@
       for (var f = 0; f < total; f++) {
         if (isCancelled()) { enc.close(); return null; }
         if (err) throw err;
-        opts.drawFrame(ctx, f / fps, W, H);
+        await opts.drawFrame(ctx, f / fps, W, H);
         var frame = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) });
         enc.encode(frame, { keyFrame: f % (fps * 2) === 0 });
         frame.close();
@@ -71,6 +71,7 @@
     }
 
     // WebM 예비 경로: 실시간 녹화
+    if (opts.requireMp4) throw new Error('영상 이어 붙이기는 MP4 저장이 되는 최신 크롬에서만 쓸 수 있어요.');
     if (typeof MediaRecorder === 'undefined') throw new Error('이 브라우저는 영상 저장을 지원하지 않아요. 최신 크롬을 사용해 주세요.');
     var stream = canvas.captureStream(fps);
     var mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(function (m) { return MediaRecorder.isTypeSupported(m); });
