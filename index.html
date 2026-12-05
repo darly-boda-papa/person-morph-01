@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand">인물 사진 모핑 <span class="ver">v3</span>
+  <div class="brand">인물 사진 모핑 <span class="ver">v5</span>
     <a class="author" href="mailto:darlypapa@kakao.com" data-email="darlypapa@kakao.com" aria-label="저작자 darlypapa, 메일 darlypapa@kakao.com">by darlypapa</a>
   </div>
   <div class="top-actions">
@@ -24,7 +24,10 @@
   <aside class="list-panel">
     <div class="list-head">
       <span id="countLabel">사진 0장</span>
-      <button class="link" id="clearBtn">모두 지우기</button>
+      <span class="head-btns">
+        <button class="link" id="sortBtn" title="파일 이름 순서로 다시 정렬">이름순 정렬</button>
+        <button class="link" id="clearBtn">모두 지우기</button>
+      </span>
     </div>
     <ol id="photoList" class="photo-list"></ol>
     <div id="dropHint" class="drop-hint">사진 파일을 여기로 끌어다 놓거나<br>위의 "사진 불러오기"를 누르세요.<br><br>파일 이름 순서로 정렬돼요.</div>
@@ -34,9 +37,8 @@
     <div class="tabs">
       <button class="tab active" data-tab="edit">편집</button>
       <button class="tab" data-tab="preview">미리보기</button>
-      <div class="tool-group" id="editTools">
-        <button class="seg active" data-tool="points">점 찍기</button>
-        <button class="seg" data-tool="crop">자르기</button>
+      <div class="edit-tools" id="editTools">
+        <span class="chip" id="cropState"></span>
       </div>
     </div>
 
@@ -45,8 +47,8 @@
       <div class="hint" id="editHint"></div>
       <div class="edit-actions">
         <button class="btn" id="resetPtsBtn">점 다시 찍기</button>
-        <button class="btn" id="faceFitBtn">얼굴 기준 자동 맞춤</button>
-        <button class="btn" id="fullCropBtn">자르기 초기화</button>
+        <button class="btn" id="fullCropBtn">자르기 전체 보기</button>
+        <button class="btn" id="faceFitBtn">이 사진 자동 맞춤으로 되돌리기</button>
         <span class="spacer"></span>
         <button class="btn" id="prevBtn">이전 사진</button>
         <button class="btn" id="nextBtn">다음 사진</button>
@@ -89,7 +91,9 @@
         <option value="1920x1080">가로 1080p (1920×1080)</option>
         <option value="1280x720">가로 720p (1280×720)</option>
         <option value="1080x1920">세로 1080p (1080×1920)</option>
+        <option value="720x1280">세로 720p (720×1280)</option>
         <option value="1080x1080">정사각형 (1080×1080)</option>
+        <option value="720x720">정사각형 720p (720×720)</option>
       </select>
     </label>
     <p class="note" id="totalInfo">총 길이 0초</p>

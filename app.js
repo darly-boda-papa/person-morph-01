@@ -1,4 +1,4 @@
-// 인물 사진 모핑 v3 — 화면 동작
+// 인물 사진 모핑 v5 — 화면 동작
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -67,10 +67,18 @@
     state.photos = []; state.sel = -1; Morph.clearCache(); renderList(); selectPhoto(-1); updateTotals();
   });
 
+  $('sortBtn').addEventListener('click', function () {
+    if (state.photos.length < 2) return;
+    var cur = state.photos[state.sel];
+    state.photos.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }); });
+    state.sel = Math.max(0, state.photos.indexOf(cur));
+    Morph.clearCache(); renderList(); selectPhoto(state.sel); updateTotals();
+  });
+
   // ---------- 목록 ----------
   function statusOf(p) {
     if (p.mode === 'dissolve') return { cls: 'dissolve', text: '디졸브' };
-    if (p.pts.length === 3) return { cls: 'morph', text: '모핑 · 점 3/3' };
+    if (p.pts.length === 3) return { cls: 'morph', text: p.cropManual ? '모핑 · 직접' : '모핑 · 점 3/3' };
     return { cls: 'pending', text: '점 ' + p.pts.length + '/3 · 디졸브' };
   }
 
@@ -127,6 +135,7 @@
       $('photoInfo').textContent = (i + 1) + '번 · ' + p.name + ' (' + p.bitmap.width + '×' + p.bitmap.height + ')';
       var li = $('photoList').children[i];
       if (li) li.scrollIntoView({ block: 'nearest' });
+      if (state.tab === 'preview') { jumpPreviewToSel(); updateTime(); drawPreview(); }
     } else {
       $('photoInfo').textContent = '사진을 선택하세요.';
     }
@@ -162,7 +171,7 @@
     eg.setTransform(1, 0, 0, 1, 0, 0);
     eg.fillStyle = '#1d1d1b'; eg.fillRect(0, 0, W, H);
     var p = state.photos[state.sel];
-    updateHint();
+    updateHint(); updateCropState();
     if (!p) return;
     var bw = p.bitmap.width, bh = p.bitmap.height, pad = 20 * dpr;
     var s = Math.min((W - pad * 2) / bw, (H - pad * 2) / bh);
@@ -174,15 +183,13 @@
     eg.save();
     eg.fillStyle = 'rgba(0,0,0,0.55)';
     eg.beginPath(); eg.rect(0, 0, W, H); eg.rect(cx, cy, cw, ch); eg.fill('evenodd');
-    eg.strokeStyle = state.tool === 'crop' ? '#ffd54a' : 'rgba(255,255,255,0.6)';
-    eg.lineWidth = (state.tool === 'crop' ? 2 : 1) * dpr;
+    eg.strokeStyle = '#ffd54a';
+    eg.lineWidth = 2 * dpr;
     eg.strokeRect(cx, cy, cw, ch);
-    if (state.tool === 'crop') {
-      eg.fillStyle = '#ffd54a';
-      [[cx, cy], [cx + cw, cy], [cx, cy + ch], [cx + cw, cy + ch]].forEach(function (q) {
-        eg.fillRect(q[0] - 6 * dpr, q[1] - 6 * dpr, 12 * dpr, 12 * dpr);
-      });
-    }
+    eg.fillStyle = '#ffd54a';
+    [[cx, cy], [cx + cw, cy], [cx, cy + ch], [cx + cw, cy + ch]].forEach(function (q) {
+      eg.fillRect(q[0] - 6 * dpr, q[1] - 6 * dpr, 12 * dpr, 12 * dpr);
+    });
     eg.restore();
 
     // 얼굴 점
@@ -196,14 +203,21 @@
     });
   }
 
+  function updateCropState() {
+    var p = state.photos[state.sel], el = $('cropState');
+    if (!p) { el.textContent = ''; el.className = 'chip'; return; }
+    if (p.cropManual) { el.textContent = '직접 조절'; el.className = 'chip manual'; }
+    else if (p.pts.length === 3) { el.textContent = '자동 맞춤'; el.className = 'chip auto'; }
+    else { el.textContent = '기본 (점 없음)'; el.className = 'chip'; }
+  }
+
   function updateHint() {
     var p = state.photos[state.sel], h = '';
     if (!p) h = '사진을 불러오세요.';
-    else if (state.tool === 'points') {
-      h = p.pts.length < 3 ? (p.pts.length + 1) + '번째 점: ' + PT_NAMES[p.pts.length] + '을(를) 클릭하세요. 이미 찍은 점은 끌어서 옮길 수 있어요.'
-        : '점 3개 완료. 점을 끌어서 위치를 고칠 수 있어요. 초음파처럼 얼굴이 없는 사진은 점 없이 두면 디졸브로 넘어가요.';
-    } else {
-      h = '노란 사각형 안을 끌어서 옮기고, 모서리를 끌거나 마우스 휠로 확대·축소하세요. 사각형 안쪽만 영상에 나와요.';
+    else {
+      h = p.pts.length < 3 ? (p.pts.length + 1) + '번째 점: ' + PT_NAMES[p.pts.length] + '을(를) 클릭하세요. '
+        : '점 3개 완료. 점을 끌어서 위치를 고칠 수 있어요. ';
+      h += '노란 사각형은 끌어서 옮기고, 모서리나 마우스 휠로 크기를 바꿔요. 사각형 안쪽만 영상에 나오고, 건드리면 이 사진만 직접 조절로 바뀌어요.';
     }
     $('editHint').textContent = h;
   }
@@ -218,82 +232,90 @@
     save(p); Morph.clearCache(); refreshRow(state.sel); drawEditor();
   }
 
+  function hitTest(p, m) {
+    var hit = 14 * (view.dpr || 1) / view.s;
+    for (var k = 0; k < p.pts.length; k++) {
+      if (Math.hypot(p.pts[k].x - m.x, p.pts[k].y - m.y) < hit) return { kind: 'pt', k: k };
+    }
+    var c = p.crop, corners = [[c.x, c.y], [c.x + c.w, c.y], [c.x, c.y + c.h], [c.x + c.w, c.y + c.h]];
+    for (var j = 0; j < 4; j++) {
+      if (Math.hypot(corners[j][0] - m.x, corners[j][1] - m.y) < hit * 1.3) return { kind: 'resize', j: j, ax: corners[3 - j][0], ay: corners[3 - j][1] };
+    }
+    if (m.x >= c.x && m.x <= c.x + c.w && m.y >= c.y && m.y <= c.y + c.h) return { kind: 'inside' };
+    return { kind: 'outside' };
+  }
+  function addPoint(p, m) {
+    if (p.pts.length >= 3) return;
+    p.pts.push({ x: m.x, y: m.y });
+    if (p.pts.length === 3 && !p.cropManual) p.crop = Morph.faceCrop(p.pts, aspect(), state.faceScale, p.bitmap.width, p.bitmap.height);
+    photoChanged(p); updateTotals();
+  }
+
   ec.addEventListener('pointerdown', function (e) {
     var p = state.photos[state.sel];
     if (!p) return;
-    var m = toImg(e), hit = 14 * (view.dpr || 1) / view.s;
+    var m = toImg(e), h = hitTest(p, m);
     ec.setPointerCapture(e.pointerId);
-    if (state.tool === 'points') {
-      for (var k = 0; k < p.pts.length; k++) {
-        if (Math.hypot(p.pts[k].x - m.x, p.pts[k].y - m.y) < hit) { drag = { kind: 'pt', k: k }; return; }
-      }
-      if (p.pts.length < 3) {
-        p.pts.push({ x: m.x, y: m.y });
-        if (p.pts.length === 3 && !p.cropManual) p.crop = Morph.faceCrop(p.pts, aspect(), state.faceScale, p.bitmap.width, p.bitmap.height);
-        photoChanged(p); updateTotals();
-      }
-    } else {
-      var c = p.crop, corners = [[c.x, c.y], [c.x + c.w, c.y], [c.x, c.y + c.h], [c.x + c.w, c.y + c.h]];
-      for (var j = 0; j < 4; j++) {
-        if (Math.hypot(corners[j][0] - m.x, corners[j][1] - m.y) < hit * 1.3) {
-          var opp = corners[3 - j];
-          drag = { kind: 'resize', ax: opp[0], ay: opp[1] }; return;
-        }
-      }
-      if (m.x >= c.x && m.x <= c.x + c.w && m.y >= c.y && m.y <= c.y + c.h) {
-        drag = { kind: 'move', dx: m.x - c.x, dy: m.y - c.y };
-      }
-    }
+    if (h.kind === 'pt') { drag = { kind: 'pt', k: h.k }; }
+    else if (h.kind === 'resize') { drag = { kind: 'resize', ax: h.ax, ay: h.ay }; }
+    else if (h.kind === 'inside') {
+      // 클릭이면 점 찍기, 끌면 사각형 이동
+      drag = { kind: 'press', sx: e.clientX, sy: e.clientY, dx: m.x - p.crop.x, dy: m.y - p.crop.y, m: m };
+    } else { addPoint(p, m); }
   });
   ec.addEventListener('pointermove', function (e) {
-    if (!drag) return;
-    var p = state.photos[state.sel], m = toImg(e);
+    var p = state.photos[state.sel];
+    if (!p) return;
+    var m = toImg(e);
+    if (!drag) {
+      var h = hitTest(p, m);
+      ec.style.cursor = h.kind === 'pt' ? 'grab' : h.kind === 'resize' ? (h.j === 0 || h.j === 3 ? 'nwse-resize' : 'nesw-resize')
+        : h.kind === 'inside' ? (p.pts.length < 3 ? 'crosshair' : 'move') : (p.pts.length < 3 ? 'crosshair' : 'default');
+      return;
+    }
+    if (drag.kind === 'press' && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) drag.kind = 'move';
     if (drag.kind === 'pt') { p.pts[drag.k] = { x: m.x, y: m.y }; drawEditor(); }
-    else if (drag.kind === 'move') { p.crop.x = m.x - drag.dx; p.crop.y = m.y - drag.dy; p.cropManual = true; drawEditor(); }
+    else if (drag.kind === 'move') {
+      p.crop = Morph.clampCrop({ x: m.x - drag.dx, y: m.y - drag.dy, w: p.crop.w, h: p.crop.h }, p.bitmap.width, p.bitmap.height);
+      p.cropManual = true; drawEditor();
+    }
     else if (drag.kind === 'resize') {
       var w = Math.max(20, Math.abs(m.x - drag.ax), Math.abs(m.y - drag.ay) * aspect());
-      var h = w / aspect();
-      p.crop = { x: m.x < drag.ax ? drag.ax - w : drag.ax, y: m.y < drag.ay ? drag.ay - h : drag.ay, w: w, h: h };
+      var hh = w / aspect();
+      p.crop = Morph.clampCrop({ x: m.x < drag.ax ? drag.ax - w : drag.ax, y: m.y < drag.ay ? drag.ay - hh : drag.ay, w: w, h: hh }, p.bitmap.width, p.bitmap.height);
       p.cropManual = true; drawEditor();
     }
   });
   function endDrag() {
     if (!drag) return;
-    var p = state.photos[state.sel];
-    if (drag.kind === 'pt' && p.pts.length === 3 && !p.cropManual) p.crop = Morph.faceCrop(p.pts, aspect(), state.faceScale, p.bitmap.width, p.bitmap.height);
-    drag = null; photoChanged(p);
+    var p = state.photos[state.sel], d = drag;
+    drag = null;
+    if (d.kind === 'press') { addPoint(p, d.m); return; }
+    if (d.kind === 'pt' && p.pts.length === 3 && !p.cropManual) p.crop = Morph.faceCrop(p.pts, aspect(), state.faceScale, p.bitmap.width, p.bitmap.height);
+    photoChanged(p);
   }
   ec.addEventListener('pointerup', endDrag);
   ec.addEventListener('pointercancel', endDrag);
   ec.addEventListener('wheel', function (e) {
     var p = state.photos[state.sel];
-    if (!p || state.tool !== 'crop') return;
+    if (!p) return;
     e.preventDefault();
     var f = e.deltaY > 0 ? 1.06 : 1 / 1.06, c = p.crop;
     var cx = c.x + c.w / 2, cy = c.y + c.h / 2, w = Math.max(20, c.w * f), h = w / aspect();
-    p.crop = { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
+    p.crop = Morph.clampCrop({ x: cx - w / 2, y: cy - h / 2, w: w, h: h }, p.bitmap.width, p.bitmap.height);
     p.cropManual = true;
     clearTimeout(ec._wt); drawEditor();
     ec._wt = setTimeout(function () { photoChanged(p); }, 200);
   }, { passive: false });
 
-  document.querySelectorAll('.seg').forEach(function (b) {
-    b.addEventListener('click', function () {
-      state.tool = b.dataset.tool;
-      document.querySelectorAll('.seg').forEach(function (x) { x.classList.toggle('active', x === b); });
-      drawEditor();
-    });
-  });
-
   $('resetPtsBtn').addEventListener('click', function () {
     var p = state.photos[state.sel]; if (!p) return;
-    p.pts = []; state.tool = 'points';
-    document.querySelectorAll('.seg').forEach(function (x) { x.classList.toggle('active', x.dataset.tool === 'points'); });
-    photoChanged(p);
+    p.pts = [];
+    photoChanged(p); updateTotals();
   });
   $('faceFitBtn').addEventListener('click', function () {
     var p = state.photos[state.sel]; if (!p) return;
-    if (p.pts.length < 3) { alert('먼저 눈 2개와 입, 점 3개를 찍어 주세요.'); return; }
+    if (p.pts.length < 3) { alert('자동 맞춤은 눈 2개와 입, 점 3개를 찍은 뒤에 쓸 수 있어요.'); return; }
     p.crop = Morph.faceCrop(p.pts, aspect(), state.faceScale, p.bitmap.width, p.bitmap.height); p.cropManual = false; photoChanged(p);
   });
   $('fullCropBtn').addEventListener('click', function () {
@@ -395,6 +417,12 @@
       lastTs = 0; requestAnimationFrame(loop);
     }
   }
+  // 선택한 사진 바로 앞 전환부터 보이도록 미리보기 위치를 옮긴다
+  function jumpPreviewToSel() {
+    if (state.sel < 0) return;
+    setPlaying(false);
+    state.time = Math.max(0, state.sel * (state.hold + state.trans) - state.trans);
+  }
   $('playBtn').addEventListener('click', function () { setPlaying(!state.playing); });
 
   document.querySelectorAll('.tab').forEach(function (b) {
@@ -405,7 +433,7 @@
       $('previewView').hidden = state.tab !== 'preview';
       $('editTools').style.visibility = state.tab === 'edit' ? 'visible' : 'hidden';
       if (state.tab === 'preview') {
-        if (state.sel >= 0 && state.time === 0) state.time = state.sel * (state.hold + state.trans);
+        jumpPreviewToSel();
         sizePreview(); updateTime();
       } else { setPlaying(false); drawEditor(); }
     });
