@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인물 사진 모핑</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">인물 사진 모핑 <span class="ver">v3</span>
+    <a class="author" href="mailto:darlypapa@kakao.com" data-email="darlypapa@kakao.com" aria-label="저작자 darlypapa, 메일 darlypapa@kakao.com">by darlypapa</a>
+  </div>
+  <div class="top-actions">
+    <label class="btn">
+      사진 불러오기
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    </label>
+    <button class="btn primary" id="exportBtn">영상 저장</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="list-panel">
+    <div class="list-head">
+      <span id="countLabel">사진 0장</span>
+      <button class="link" id="clearBtn">모두 지우기</button>
+    </div>
+    <ol id="photoList" class="photo-list"></ol>
+    <div id="dropHint" class="drop-hint">사진 파일을 여기로 끌어다 놓거나<br>위의 "사진 불러오기"를 누르세요.<br><br>파일 이름 순서로 정렬돼요.</div>
+  </aside>
+
+  <section class="center">
+    <div class="tabs">
+      <button class="tab active" data-tab="edit">편집</button>
+      <button class="tab" data-tab="preview">미리보기</button>
+      <div class="tool-group" id="editTools">
+        <button class="seg active" data-tool="points">점 찍기</button>
+        <button class="seg" data-tool="crop">자르기</button>
+      </div>
+    </div>
+
+    <div id="editView" class="view">
+      <div class="stage"><canvas id="editCanvas"></canvas></div>
+      <div class="hint" id="editHint"></div>
+      <div class="edit-actions">
+        <button class="btn" id="resetPtsBtn">점 다시 찍기</button>
+        <button class="btn" id="faceFitBtn">얼굴 기준 자동 맞춤</button>
+        <button class="btn" id="fullCropBtn">자르기 초기화</button>
+        <span class="spacer"></span>
+        <button class="btn" id="prevBtn">이전 사진</button>
+        <button class="btn" id="nextBtn">다음 사진</button>
+      </div>
+    </div>
+
+    <div id="previewView" class="view" hidden>
+      <div class="stage"><canvas id="previewCanvas"></canvas></div>
+      <div class="player">
+        <button class="btn" id="playBtn">재생</button>
+        <input type="range" id="seek" min="0" max="1000" value="0" step="1">
+        <span id="timeLabel">00:00.0 / 00:00.0</span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="settings">
+    <h3>이 사진</h3>
+    <label class="field">전환 방식
+      <select id="modeSelect">
+        <option value="auto">모핑 (얼굴 점이 있으면)</option>
+        <option value="dissolve">디졸브 고정</option>
+      </select>
+    </label>
+    <p class="note" id="photoInfo">사진을 선택하세요.</p>
+
+    <h3>전체</h3>
+    <label class="field">사진당 멈춤 <b id="holdVal">1.0초</b>
+      <input type="range" id="hold" min="0" max="4" step="0.1" value="1">
+    </label>
+    <label class="field">전환 시간 <b id="transVal">1.0초</b>
+      <input type="range" id="trans" min="0.2" max="4" step="0.1" value="1">
+    </label>
+    <label class="field">얼굴 크기 <b id="faceVal">22%</b>
+      <input type="range" id="faceScale" min="10" max="40" step="1" value="22">
+    </label>
+    <button class="btn wide" id="fitAllBtn">얼굴 사진 모두 자동 맞춤</button>
+    <label class="field">해상도
+      <select id="resSelect">
+        <option value="1920x1080">가로 1080p (1920×1080)</option>
+        <option value="1280x720">가로 720p (1280×720)</option>
+        <option value="1080x1920">세로 1080p (1080×1920)</option>
+        <option value="1080x1080">정사각형 (1080×1080)</option>
+      </select>
+    </label>
+    <p class="note" id="totalInfo">총 길이 0초</p>
+    <p class="note muted">사진과 영상은 브라우저 안에서만 처리되고 외부로 보내지지 않아요. 점과 자르기 정보는 이 브라우저에 저장돼요.</p>
+  </aside>
+</main>
+
+<div id="exportOverlay" class="overlay" hidden>
+  <div class="modal">
+    <h3 id="exportTitle">영상 만드는 중</h3>
+    <div class="bar"><div id="exportBar"></div></div>
+    <p id="exportText" class="note">0%</p>
+    <button class="btn" id="cancelExportBtn">취소</button>
+  </div>
+</div>
+
+<script src="mp4mux.js"></script>
+<script src="morph.js"></script>
+<script src="export.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
